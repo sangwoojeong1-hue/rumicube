@@ -7,7 +7,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Jua&display=swap" rel="stylesheet">
-<!-- 온라인 대전용 Firebase (인터넷이 없으면 못 받아도 혼자 하기·모둠전은 그대로 됨) -->
+<!-- 온라인 대전용 Firebase (인터넷이 없으면 못 받아도 혼자 하기는 그대로 됨) -->
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
@@ -264,11 +264,6 @@
   table.res th{font-size:15px; opacity:.6; font-weight:400;}
   table.res td:first-child, table.res th:first-child{text-align:left;}
   table.res tr.me td{color:var(--grape);}
-  .score-box{margin-top:14px; padding:14px 16px; border-radius:18px; background:#fff; border:2.5px solid var(--ink); box-shadow:0 4px 0 var(--ink);}
-  .score-line{display:flex; justify-content:space-between; align-items:baseline; font-size:17px; padding:4px 0;}
-  .score-line b{font-family:var(--font-num); font-weight:400;}
-  .score-line.total{border-top:2.5px solid var(--ink); margin-top:6px; padding-top:10px; font-size:22px;}
-  .score-line.total b{font-size:30px; color:var(--pink);}
   .score-meta{display:flex; justify-content:space-between; margin-top:8px; font-size:15px; opacity:.65;}
   .rule{display:flex; flex-direction:column; gap:6px; padding:12px 0; border-bottom:2px dashed rgba(26,18,64,.18);}
   .rule:last-of-type{border-bottom:none;}
@@ -360,7 +355,7 @@
   /* 인터넷이 없어 글꼴을 못 받았을 때: 기본 글꼴을 굵게 써서 분위기를 유지 */
   .nofont body, .nofont button{font-weight:700; font-synthesis:weight;}
   .nofont .tile .num, .nofont .logo-title, .nofont .modal h2, .nofont .code-big span, .nofont .keypad button,
-  .nofont .chip .cnt, .nofont .stat b, .nofont .score-line b, .nofont .slot{font-weight:900;}
+  .nofont .chip .cnt, .nofont .stat b, .nofont .slot{font-weight:900;}
   @media (prefers-reduced-motion: reduce){ *{animation:none !important; transition:none !important;} }
 </style>
 </head>
@@ -376,9 +371,8 @@
 
     <div class="opt-table">
       <div class="opt-label">게임</div>
-      <div class="toggle-row c3" data-opt="kind">
+      <div class="toggle-row c2" data-opt="kind">
         <button class="tg" data-v="solo">혼자 하기</button>
-        <button class="tg" data-v="group">모둠전</button>
         <button class="tg" data-v="online">온라인</button>
       </div>
       <div class="opt-label opt-off">모드</div>
@@ -403,10 +397,6 @@
 
     <div class="start-actions" id="soloActions">
       <button class="btn primary big" id="newGameBtn">새 게임 시작</button>
-    </div>
-    <div class="start-actions hidden" id="groupActions">
-      <button class="btn primary big" id="makeCodeBtn">판 코드 만들기</button>
-      <button class="btn big" id="enterCodeBtn">코드 입력하기</button>
     </div>
     <div class="start-actions hidden" id="onlineActions">
       <button class="btn primary big" id="createBtn">방 만들기</button>
@@ -492,15 +482,15 @@
    ===================================================================== */
 const CONFIG = {
   APP_NAME: '루미큐브',        // 화면에 보이는 앱 이름 (바꿀 때 여기만 고치면 됨)
-  APP_VERSION: 'v2.0',          // 고쳐서 다시 올릴 때 올려 주세요. 모둠원이 같은 버전인지 결과 화면에서 확인합니다.
+  APP_VERSION: 'v2.2',          // 고쳐서 다시 올릴 때 올려 주세요. 시작 화면 왼쪽 아래에 보입니다.
 
   // 빠른 판 / 정식 규칙
   // TURN_SECONDS: 사람 한 턴의 제한 시간(초). 다 되면 바꾼 것을 되돌리고 1장 뽑은 뒤 차례를 넘깁니다.
-  QUICK: { START_TILES: 10, FIRST_MELD: 20, GROUP_TURN_LIMIT: 15, TURN_SECONDS: 60 },
-  FULL:  { START_TILES: 14, FIRST_MELD: 30, GROUP_TURN_LIMIT: 25, TURN_SECONDS: 90 },
+  QUICK: { START_TILES: 10, FIRST_MELD: 20, TURN_SECONDS: 40 },
+  FULL:  { START_TILES: 14, FIRST_MELD: 30, TURN_SECONDS: 60 },
 
-  // 모둠전 점수 공식: 낸 합 − 남은 합 + 승리 보너스 + 남은 턴 × 턴당 점수
-  SCORE: { WIN_BONUS: 50, PER_TURN_LEFT: 5, JOKER_PENALTY: 30 },
+  // 남은 타일 점수를 셀 때 조커 한 장의 벌점
+  SCORE: { JOKER_PENALTY: 30 },
 
   // 컴퓨터가 '생각하는' 시간(ms). 컴퓨터는 곧바로 수를 정하지만, 사람이 판을 보고 생각할 수 있도록 일부러 기다립니다.
   // 뽑기만 할 때는 짧게, 낼 때는 내는 장수가 많을수록 길게. 결과(판)에는 영향 없음.
@@ -532,7 +522,7 @@ const CONFIG = {
   },
 };
 
-/* Firebase 설정값 — 사용안내 2단계에서 복사해 붙여넣으세요. 비어 있으면 '혼자 하기'와 '모둠전'만 됩니다. */
+/* Firebase 설정값 — 사용안내 2단계에서 복사해 붙여넣으세요. 비어 있으면 '혼자 하기'만 됩니다. */
 const FIREBASE_CONFIG = {
   apiKey: "AIzaSyDwjj_AEn88_PY5eM0EiYy1LG4avdO-PJQ",
   authDomain: "rummikub-90e87.firebaseapp.com",
@@ -552,8 +542,7 @@ function isJoker(id){ return id >= 104; }
 function tileColor(id){ return Math.floor(id / 26); }
 function tileNum(id){ return (id % 13) + 1; }
 
-// 판 코드(4자리)에 설정을 함께 담습니다: code % 12 → 모드·컴퓨터 수·실력
-// 그래서 코드만 같으면 모둠원 모두 같은 조건으로 시작합니다.
+// 판 번호(4자리)에 설정을 함께 담아 판을 만듭니다: code % 12 → 모드·컴퓨터 수·실력 (내부용, 화면에는 안 보임)
 function settingsFromCode(code){
   const c = code % 12;
   return { mode: c % 2 === 0 ? 'quick' : 'full', cpus: (Math.floor(c / 2) % 3) + 1, level: Math.floor(c / 6) };
@@ -780,19 +769,14 @@ function playedValue(board, played){
   return sum;
 }
 
-// 결과·모둠전 점수 계산
+// 결과 계산
 function computeResult(G, winner){
   const r = rules(G.mode);
   const left = handPenalty(G.hands[0]);
   const won = winner === 0;
-  const limit = r.GROUP_TURN_LIMIT;
-  const turnsLeft = won && G.kind === 'group' ? Math.max(0, limit - G.round) : 0;
-  const winBonus = won ? CONFIG.SCORE.WIN_BONUS : 0;
-  const turnBonus = turnsLeft * CONFIG.SCORE.PER_TURN_LEFT;
   return {
     winner, won,
-    played: G.playedSum, left, winBonus, turnsLeft, turnBonus,
-    score: G.playedSum - left + winBonus + turnBonus,
+    played: G.playedSum, left,
     turnsUsed: G.round,
     leftovers: G.hands.map(h => ({ count: h.length, pts: handPenalty(h) })),
   };
@@ -987,6 +971,7 @@ function store(key, val){ try { val === null ? localStorage.removeItem(key) : lo
 function load(key){ try { const v = localStorage.getItem(key); return v ? JSON.parse(v) : null; } catch (e) { return null; } }
 
 let prefs = Object.assign({ kind: 'solo', mode: 'quick', cpus: 2, level: 0, sound: false }, load(PREF_KEY) || {});
+if (prefs.kind !== 'online') prefs.kind = 'solo';   // v2.1에서 모둠전을 없앰 — 예전에 모둠전을 골라 둔 태블릿은 혼자 하기로
 let G = null;                 // 현재 게임 상태
 let selected = new Set();     // 고른 타일
 let flashIds = [];            // 컴퓨터가 방금 낸 타일(반짝임)
@@ -1065,9 +1050,8 @@ function renderStart(){
     const key = row.dataset.opt;
     row.querySelectorAll('.tg').forEach(b => b.classList.toggle('on', String(prefs[key]) === b.dataset.v));
   });
-  const groupMode = prefs.kind === 'group', onlineMode = prefs.kind === 'online';
-  $('soloActions').classList.toggle('hidden', groupMode || onlineMode);
-  $('groupActions').classList.toggle('hidden', !groupMode);
+  const onlineMode = prefs.kind === 'online';
+  $('soloActions').classList.toggle('hidden', onlineMode);
   $('onlineActions').classList.toggle('hidden', !onlineMode);
   $('onlineNote').classList.toggle('hidden', !onlineMode);
   document.querySelectorAll('#startScreen .opt-off').forEach(el => el.classList.toggle('hidden', onlineMode));
@@ -1100,44 +1084,7 @@ function confirmOverwrite(then){
 $('newGameBtn').onclick = () => confirmOverwrite(() => {
   startGame(makeCode(prefs.mode, prefs.cpus, prefs.level, Math.random()), 'solo');
 });
-$('resumeBtn').onclick = () => { const s = load(SAVE_KEY); if (s) { G = s; enterGame(); } };
-
-$('makeCodeBtn').onclick = () => {
-  const code = makeCode(prefs.mode, prefs.cpus, prefs.level, Math.random());
-  const digits = String(code).split('').map(d => `<span>${d}</span>`).join('');
-  showModal(`<h2>판 코드</h2><div class="code-big">${digits}</div>
-    <div class="summary">${settingsText(settingsFromCode(code))} · ${rules(prefs.mode).GROUP_TURN_LIMIT}턴</div>
-    <p class="sub">모둠원에게 이 코드를 알려 주세요.<br>모두 같은 판으로 대결해요.</p>
-    <div class="modal-actions"><button class="btn" id="mNo">취소</button><button class="btn primary" id="mYes">이 코드로 시작</button></div>`,
-    m => { m.querySelector('#mNo').onclick = closeModal; m.querySelector('#mYes').onclick = () => { closeModal(); confirmOverwrite(() => startGame(code, 'group')); }; });
-};
-
-$('enterCodeBtn').onclick = () => {
-  let typed = '';
-  showModal(`<h2>판 코드 입력</h2><div class="code-big" id="cDigits"></div><div class="summary" id="cSum"></div>
-    <div class="keypad" id="cPad">
-      ${[1,2,3,4,5,6,7,8,9].map(n => `<button data-k="${n}">${n}</button>`).join('')}
-      <button class="fn" data-k="clr">지우기</button><button data-k="0">0</button><button class="fn" data-k="back">←</button>
-    </div>
-    <div class="modal-actions"><button class="btn" id="mNo">취소</button><button class="btn primary" id="mYes" disabled>시작</button></div>`,
-    m => {
-      const draw = () => {
-        m.querySelector('#cDigits').innerHTML = [0,1,2,3].map(i => `<span class="${typed[i] ? '' : 'empty'}">${typed[i] || ''}</span>`).join('');
-        const valid = typed.length === 4 && Number(typed) >= 1000;
-        m.querySelector('#cSum').textContent = typed.length === 4 ? (valid ? settingsText(settingsFromCode(Number(typed))) : '1000~9999 사이의 코드예요') : '';
-        m.querySelector('#mYes').disabled = !valid;
-      };
-      m.querySelector('#cPad').onclick = e => {
-        const k = e.target.closest('button'); if (!k) return;
-        const v = k.dataset.k;
-        if (v === 'clr') typed = ''; else if (v === 'back') typed = typed.slice(0, -1); else if (typed.length < 4) typed += v;
-        draw();
-      };
-      m.querySelector('#mNo').onclick = closeModal;
-      m.querySelector('#mYes').onclick = () => { const c = Number(typed); closeModal(); confirmOverwrite(() => startGame(c, 'group')); };
-      draw();
-    });
-};
+$('resumeBtn').onclick = () => { const s = load(SAVE_KEY); if (s) { if (s.kind === 'group') s.kind = 'solo'; G = s; enterGame(); } };
 
 /* =====================================================================
    게임 진행
@@ -1148,7 +1095,7 @@ function startGame(code, kind){
   G.turnStart.hand = G.hands[0].slice();
   store(SAVE_KEY, G);
   enterGame();
-  toast(kind === 'group' ? `판 코드 ${code} · 내 차례부터 시작해요` : '내 차례부터 시작해요');
+  toast('내 차례부터 시작해요');
 }
 
 function enterGame(){
@@ -1196,10 +1143,6 @@ function nextTurn(){
   G.current = (G.current + 1) % n;
   if (G.current === 0) {
     G.round++;
-    if (G.kind === 'group' && G.round > rules(G.mode).GROUP_TURN_LIMIT) {
-      G.round = rules(G.mode).GROUP_TURN_LIMIT;
-      return finish(-1, `${G.round}턴이 끝났어요`);
-    }
     beginHumanTurn();
   }
   save();
@@ -1209,7 +1152,7 @@ function nextTurn(){
 }
 
 /* ---------- 턴 타이머 ---------- */
-// 시간은 판 상태에 저장하지 않습니다(이어하기 때 다시 셈). 모든 사람이 같은 시간을 받으므로 모둠전 공정성에는 영향 없음.
+// 시간은 판 상태에 저장하지 않습니다(이어하기 때 다시 셈).
 let turnDeadline = 0, turnTick = null, lastBeepSec = -1;
 function turnSeconds(){ return rules(G.mode).TURN_SECONDS; }
 function startTurnTimer(ms){
@@ -1226,7 +1169,7 @@ function stopTurnTimer(){ clearInterval(turnTick); turnTick = null; turnDeadline
 function setAlarm(on){ const a = $('alarm'); if (a) a.classList.toggle('on', on); }
 
 /* ---------- 일시정지 ----------
-   시간과 컴퓨터 차례를 모두 멈추고, 판과 패를 가려서 멈춘 동안 생각하지 못하게 합니다(모둠전 공정성).
+   시간과 컴퓨터 차례를 모두 멈추고, 판과 패를 가려서 멈춘 동안 생각하지 못하게 합니다.
    태블릿 화면이 꺼지거나 다른 앱으로 넘어가도 자동으로 일시정지합니다. */
 let paused = false, pausedLeftMs = 0;
 function pauseGame(){
@@ -1460,9 +1403,7 @@ function render(){
     players.appendChild(c);
   }
   $('poolStat').innerHTML = `<span class="pool-label">더미</span><b>${G.pool.length}</b>장`;
-  const showRound = G.kind === 'group';
-  $('roundStat').classList.toggle('hidden', !showRound);
-  if (showRound) $('roundStat').innerHTML = `<b>${G.round}/${rules(G.mode).GROUP_TURN_LIMIT}</b>턴`;
+  $('roundStat').classList.add('hidden');
   const flag = $('turnFlag');
   if (myTurn && !(G.kind === 'online' && O.pending)) {
     const left = turnDeadline ? secondsLeft() : turnSeconds();
@@ -1719,7 +1660,7 @@ $('pauseBtn').onclick = pauseGame;
 
 $('menuBtn').onclick = () => {
   if (G && G.kind === 'online') return showOnlineMenu();
-  const codeLine = G ? `<p class="sub">판 코드 ${G.code} · ${settingsText(G)} · ${CONFIG.APP_VERSION}</p>` : '';
+  const codeLine = G ? `<p class="sub">${settingsText(G)} · ${CONFIG.APP_VERSION}</p>` : '';
   showModal(`<h2>메뉴</h2>${codeLine}<div class="menu-list">
       <button class="btn primary" id="mResume">계속하기</button>
       <button class="btn" id="mWords">용어 풀이 (등록·그룹·연속)</button>
@@ -1755,7 +1696,7 @@ function showWords(){
 $('wordBtn').onclick = showWords;
 
 function showRules(){
-  const q = CONFIG.QUICK, f = CONFIG.FULL, sc = CONFIG.SCORE;
+  const q = CONFIG.QUICK, f = CONFIG.FULL;
   showModal(`<h2>규칙</h2>
     <div class="rule"><b>목표</b><p>내 패의 타일을 판에 모두 내려놓으면 이겨요.</p></div>
     ${wordsHTML()}
@@ -1764,8 +1705,6 @@ function showRules(){
     <div class="rule"><b>시간 제한</b><p>한 턴은 빠른 판 ${q.TURN_SECONDS}초, 정식 ${f.TURN_SECONDS}초예요. 시간이 다 되면 이번 턴에 바꾼 것은 모두 되돌리고 한 장을 뽑아요.</p></div>
     <div class="rule"><b>조작</b><p>타일을 끌어서 옮기거나, 타일을 탭해 고른 뒤(여러 장 가능) 놓을 곳(＋ 칸, 새 세트, 내 패)을 탭하세요. 판이 꽉 찼을 때는 끄는 채로 판의 위·아래 가장자리(▲▼)에 손가락을 잠깐 두면 판이 저절로 움직여요.</p></div>
     <div class="rule"><b>온라인 대전</b><p>방장이 만든 방 코드로 2~4명이 모여 판 하나를 같이 써요(빈자리는 컴퓨터). 내 차례에 놓는 타일은 친구 화면에 점선으로 바로 보이고, 「턴 끝내기」를 누르면 방장 태블릿이 규칙을 확인해요. 남의 차례에도 내 패 정리는 할 수 있어요.</p></div>
-    <div class="rule"><b>모둠전</b><p>같은 판 코드면 모두 같은 판이에요. 빠른 판 ${q.GROUP_TURN_LIMIT}턴, 정식 ${f.GROUP_TURN_LIMIT}턴 안에 겨뤄요.<br>
-      점수 = 낸 타일 합 − 남은 타일 합(조커 ${sc.JOKER_PENALTY}점) + 승리 ${sc.WIN_BONUS}점 + 남은 턴 × ${sc.PER_TURN_LEFT}점(이겼을 때)<br>동점이면 턴을 적게 쓴 사람이 이겨요.</p></div>
     <div class="modal-actions"><button class="btn primary" id="mOk">닫기</button></div>`,
     m => m.querySelector('#mOk').onclick = closeModal);
 }
@@ -1780,21 +1719,9 @@ function showResult(){
     const win = R.winner === i ? ' 🏆' : '';
     return `<tr class="${i === 0 ? 'me' : ''}"><td>${name}${win}</td><td>${R.leftovers[i].count}장</td><td>${R.leftovers[i].pts}점</td></tr>`;
   }).join('');
-  let scoreBox = '';
-  if (G.kind === 'group') {
-    scoreBox = `<div class="score-box">
-      <div class="score-line"><span>낸 타일 합</span><b>+${R.played}</b></div>
-      <div class="score-line"><span>남은 타일 벌점</span><b>−${R.left}</b></div>
-      <div class="score-line"><span>승리 보너스</span><b>+${R.winBonus}</b></div>
-      <div class="score-line"><span>남은 턴 보너스 (${R.turnsLeft}턴 × ${CONFIG.SCORE.PER_TURN_LEFT})</span><b>+${R.turnBonus}</b></div>
-      <div class="score-line total"><span>모둠전 점수</span><b>${R.score}점</b></div>
-      <div class="score-meta"><span>판 코드 <b>${G.code}</b></span><span>${R.turnsUsed}턴 사용</span><span>${G.version}</span></div>
-    </div>`;
-  }
-  const again = G.kind === 'solo' ? `<button class="btn primary" id="mAgain">다시 하기</button>` : '';
+  const again = G.kind !== 'online' ? `<button class="btn primary" id="mAgain">다시 하기</button>` : '';
   showModal(`<h2>${title}</h2><p class="sub">${R.why || ''}</p>
     <table class="res"><tr><th>플레이어</th><th>남은 타일</th><th>남은 점수</th></tr>${rows}</table>
-    ${scoreBox}
     <div class="modal-actions"><button class="btn" id="mHome">처음으로</button>${again}</div>`,
     m => {
       m.querySelector('#mHome').onclick = goHome;
@@ -1874,7 +1801,7 @@ function infoModal(title, msg){
 async function connectOrExplain(){
   try { return await getNet(); }
   catch (e) {
-    infoModal('온라인에 연결할 수 없어요', e.message === 'noconfig' ? '온라인 설정이 아직 안 됐어요.<br>선생님께 알려 주세요 (사용안내 2단계).' : '인터넷 연결을 확인해 주세요.<br>혼자 하기·모둠전은 그대로 할 수 있어요.');
+    infoModal('온라인에 연결할 수 없어요', e.message === 'noconfig' ? '온라인 설정이 아직 안 됐어요.<br>선생님께 알려 주세요 (사용안내 2단계).' : '인터넷 연결을 확인해 주세요.<br>혼자 하기는 그대로 할 수 있어요.');
     return null;
   }
 }
@@ -1957,7 +1884,9 @@ async function joinRoom(code, name){
       const game = normGame(await n.get(`rooms/${code}/game`));
       const mine = game && game.seats.find(s => s.id === n.uid);
       const back = game && game.seats.find(s => !s.cpu && s.name === name && !(players[s.id] && players[s.id].online));
-      if (!mine && !back) return '이미 게임 중인 방이에요. 이번 판이 끝나면 들어올 수 있어요';
+      if (!mine && !back) return game && game.phase === 'over'
+        ? '이번 판이 막 끝났어요. 방장이 「다시 하기」를 누르면 들어올 수 있어요'
+        : '이미 게임 중인 방이에요. 이번 판이 끝나면 들어올 수 있어요';
       await n.set(`rooms/${code}/players/${n.uid}`, { name: mine ? mine.name : back.name, joined: (players[n.uid] && players[n.uid].joined) || now, online: true });
     }
     closeModal();
@@ -2105,7 +2034,8 @@ function stopHost(){
   O.isHost = false;
 }
 function hostSyncPlayers(){
-  const E = O.engine; if (!E || !E.game || E.game.phase !== 'play') return;
+  // 판이 끝난 뒤(결과 화면)에 다시 들어와도 자기 자리로 돌아가 결과를 볼 수 있게 'over'도 포함
+  const E = O.engine; if (!E || !E.game || (E.game.phase !== 'play' && E.game.phase !== 'over')) return;
   const g = E.game;
   // 다시 들어온 학생: 같은 닉네임의 끊긴 자리를 새 기기에 넘겨줌
   for (const [u, p] of Object.entries(O.players)) {
@@ -2113,7 +2043,7 @@ function hostSyncPlayers(){
     const i = g.seats.findIndex(s => !s.cpu && s.name === p.name && !(O.players[s.id] && O.players[s.id].online));
     if (i >= 0) { const old = g.seats[i].id; E.reassignSeat(i, u); net.remove(`rooms/${O.code}/players/${old}`).catch(() => {}); }
   }
-  g.seats.forEach((s, i) => { if (!s.cpu) E.setAway(i, !(O.players[s.id] && O.players[s.id].online)); });
+  if (g.phase === 'play') g.seats.forEach((s, i) => { if (!s.cpu) E.setAway(i, !(O.players[s.id] && O.players[s.id].online)); });
 }
 
 /* ---------- 대기실 ---------- */
@@ -2195,7 +2125,14 @@ const cloneBoard = b => b.map(s => s.slice());
 
 function syncView(){
   const g = O.game; if (!g) return;
-  const me = mySeat(); if (me < 0) return;
+  const me = mySeat();
+  if (me < 0) {
+    // 아직 자리를 넘겨받기 전(재접속 직후): 빈 판 대신 안내, 판이 끝났으면 결과를 먼저 보여 줌
+    if (g.phase === 'over' && g.result && O.resultShown !== g.gameId) { O.resultShown = g.gameId; setTimeout(showOnlineResult, 600); }
+    else if (g.phase === 'play' && !O.seatWaitToast) { O.seatWaitToast = true; toast('내 자리를 찾는 중이에요…', false, 2400); }
+    return;
+  }
+  O.seatWaitToast = false;
   const n = g.seats.length, seatOf = k => (me + k) % n;
   const prev = G && G.kind === 'online' && G.gameId === g.gameId ? G : null;
   const myTurn = g.phase === 'play' && g.turn === me;
@@ -2333,7 +2270,7 @@ function showOnlineMenu(){
 function showOnlineResult(){
   const g = O.game; if (!g || !g.result || g.phase !== 'over') return;
   const R = g.result, me = mySeat();
-  const title = R.winner === me ? '승리! 🎉' : R.winner >= 0 ? `${esc(g.seats[R.winner].name)} 승리!` : '게임 끝';
+  const title = R.winner >= 0 && R.winner === me ? '승리! 🎉' : R.winner >= 0 ? `${esc(g.seats[R.winner].name)} 승리!` : '게임 끝';
   const medal = ['🥇', '🥈', '🥉', '4'];
   const rows = R.rows.map((r, k) => {
     const isMe = r.seat === me;
